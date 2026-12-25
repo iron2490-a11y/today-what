@@ -1,0 +1,386 @@
+html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>오늘 뭐? - 결정 룰렛</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #f8fafc;
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px 16px;
+      touch-action: manipulation;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* 상단 5개 입력칸 */
+    .inputs-container {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 540px;
+      margin-bottom: 24px;
+    }
+
+    .inputs-container input {
+      width: 100%;
+      padding: 11px 6px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      background-color: #ffffff;
+      color: #1e293b;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .inputs-container input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .inputs-container input:disabled {
+      background-color: #e2e8f0;
+      color: #94a3b8;
+    }
+
+    /* 룰렛 영역 */
+    .wheel-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 350px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 24px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* 상단 고정 핀(화살표) */
+    .pointer {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 32px solid #ef4444;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3));
+      z-index: 10;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.15);
+      background: #ffffff;
+    }
+
+    /* 중앙 축 장식 */
+    .center-cap {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      background: #ffffff;
+      border: 4px solid #1e293b;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* 컨트롤 버튼 */
+    .controls {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 350px;
+    }
+
+    button {
+      flex: 1;
+      padding: 15px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.1s, background-color 0.2s;
+      color: #ffffff;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    #actionBtn {
+      background-color: #2563eb;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    #actionBtn.stopping {
+      background-color: #ef4444;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    #actionBtn:disabled {
+      background-color: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* 결과 표시창 */
+    .result-box {
+      margin-top: 20px;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #1e293b;
+      background: #ffffff;
+      padding: 14px 20px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      width: 100%;
+      max-width: 350px;
+      text-align: center;
+    }
+
+    .result-highlight {
+      color: #2563eb;
+      margin-left: 6px;
+      font-size: 1.3rem;
+    }
+
+    /* 모바일 반응형 레이아웃 */
+    @media (max-width: 480px) {
+      .inputs-container {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🎯 오늘 뭐?</h1>
+    <p>5가지 항목을 입력하고 룰렛을 돌려보세요!</p>
+  </header>
+
+  <!-- 상단 5개 텍스트 입력칸 -->
+  <div class="inputs-container" id="inputsContainer">
+    <input type="text" placeholder="항목 1" maxlength="10" value="짜장면" />
+    <input type="text" placeholder="항목 2" maxlength="10" value="짬뽕" />
+    <input type="text" placeholder="항목 3" maxlength="10" value="돈까스" />
+    <input type="text" placeholder="항목 4" maxlength="10" value="김치찌개" />
+    <input type="text" placeholder="항목 5" maxlength="10" value="초밥" />
+  </div>
+
+  <!-- 룰렛판 영역 -->
+  <div class="wheel-wrapper" id="wheelWrapper" title="터치하여 돌리기 / 멈추기">
+    <div class="pointer"></div>
+    <canvas id="wheelCanvas" width="600" height="600"></canvas>
+    <div class="center-cap"></div>
+  </div>
+
+  <!-- 제어 버튼 -->
+  <div class="controls">
+    <button id="actionBtn">돌리기</button>
+  </div>
+
+  <!-- 결과 출력 -->
+  <div class="result-box" id="resultBox">버튼이나 룰렛을 터치해 시작하세요!</div>
+
+  <script>
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const inputs = document.querySelectorAll('#inputsContainer input');
+    const actionBtn = document.getElementById('actionBtn');
+    const wheelWrapper = document.getElementById('wheelWrapper');
+    const resultBox = document.getElementById('resultBox');
+
+    const colors = [
+      '#FF6B6B', // 레드
+      '#4ECDC4', // 민트
+      '#FFD166', // 옐로우
+      '#5C7AEA', // 블루
+      '#A06CD5'  // 퍼플
+    ];
+
+    let items = [];
+    let currentAngle = 0;
+    let angularVelocity = 0;
+    let state = 'IDLE'; // 'IDLE' | 'SPINNING' | 'DECELERATING'
+    let animationFrameId = null;
+
+    function updateItems() {
+      items = Array.from(inputs).map((input, idx) => {
+        const val = input.value.trim();
+        return val !== '' ? val : `항목 ${idx + 1}`;
+      });
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const numItems = items.length;
+      const arcSize = (2 * Math.PI) / numItems;
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      const radius = centerX - 14;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 외곽 링
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius + 10, 0, 2 * Math.PI);
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+
+      for (let i = 0; i < numItems; i++) {
+        const startAngle = currentAngle + i * arcSize;
+        const endAngle = startAngle + arcSize;
+
+        // 부채꼴 칸
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+
+        // 구분선
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // 텍스트
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(startAngle + arcSize / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 30px Pretendard, sans-serif';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+        ctx.shadowBlur = 4;
+        ctx.fillText(items[i], radius - 34, 11);
+        ctx.restore();
+      }
+    }
+
+    function animate() {
+      if (state === 'SPINNING') {
+        currentAngle += angularVelocity;
+      } else if (state === 'DECELERATING') {
+        currentAngle += angularVelocity;
+        angularVelocity *= 0.965;
+
+        if (angularVelocity < 0.002) {
+          angularVelocity = 0;
+          state = 'IDLE';
+          determineWinner();
+          updateButtonUI();
+          return;
+        }
+      }
+
+      currentAngle %= (2 * Math.PI);
+      drawWheel();
+
+      if (state !== 'IDLE') {
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    }
+
+    function determineWinner() {
+      const numItems = items.length;
+      const arcSize = (2 * Math.PI) / numItems;
+      const pointerAngle = (1.5 * Math.PI - currentAngle + 2 * Math.PI) % (2 * Math.PI);
+      const winningIndex = Math.floor(pointerAngle / arcSize) % numItems;
+      const winner = items[winningIndex];
+
+      resultBox.innerHTML = `오늘의 선택: <span class="result-highlight">🎉 ${winner}</span>`;
+    }
+
+    function updateButtonUI() {
+      if (state === 'IDLE') {
+        actionBtn.textContent = '돌리기';
+        actionBtn.classList.remove('stopping');
+        actionBtn.disabled = false;
+        setInputsDisabled(false);
+      } else if (state === 'SPINNING') {
+        actionBtn.textContent = '멈추기';
+        actionBtn.classList.add('stopping');
+        actionBtn.disabled = false;
+        setInputsDisabled(true);
+      } else if (state === 'DECELERATING') {
+        actionBtn.textContent = '멈추는 중...';
+        actionBtn.disabled = true;
+      }
+    }
+
+    function setInputsDisabled(disabled) {
+      inputs.forEach(input => input.disabled = disabled);
+    }
+
+    function handleTrigger() {
+      if (state === 'IDLE') {
+        state = 'SPINNING';
+        angularVelocity = 0.36 + Math.random() * 0.1;
+        resultBox.textContent = '돌아가는 중... 터치해서 멈추세요!';
+        updateButtonUI();
+        animate();
+      } else if (state === 'SPINNING') {
+        state = 'DECELERATING';
+        updateButtonUI();
+      }
+    }
+
+    inputs.forEach(input => input.addEventListener('input', updateItems));
+    actionBtn.addEventListener('click', handleTrigger);
+    wheelWrapper.addEventListener('click', handleTrigger);
+
+    updateItems();
+  </script>
+</body>
+</html>
